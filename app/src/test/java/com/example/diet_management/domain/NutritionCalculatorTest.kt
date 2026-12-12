@@ -1,6 +1,7 @@
 package com.example.diet_management.domain
 
 import com.example.diet_management.model.Food
+import com.example.diet_management.model.MacroRatio
 import com.example.diet_management.model.Nutrition
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -21,6 +22,12 @@ class NutritionCalculatorTest {
 
     private fun assertNutrition(expected: Nutrition, actual: Nutrition) {
         assertEquals(expected.kcal, actual.kcal, delta)
+        assertEquals(expected.carb, actual.carb, delta)
+        assertEquals(expected.protein, actual.protein, delta)
+        assertEquals(expected.fat, actual.fat, delta)
+    }
+
+    private fun assertMacroRatio(expected: MacroRatio, actual: MacroRatio) {
         assertEquals(expected.carb, actual.carb, delta)
         assertEquals(expected.protein, actual.protein, delta)
         assertEquals(expected.fat, actual.fat, delta)
@@ -100,5 +107,29 @@ class NutritionCalculatorTest {
 
         // Then
         assertEquals("12.4", result)
+    }
+
+    @Test
+    fun macroRatio_normalValues_calculatesKcalRatio() {
+        // Given: 탄수화물 30g(120kcal), 단백질 25g(100kcal), 지방 20g(180kcal) -> 총 400kcal
+        val nutrition = Nutrition(kcal = 400.0, carb = 30.0, protein = 25.0, fat = 20.0)
+
+        // When
+        val result = NutritionCalculator.macroRatio(nutrition)
+
+        // Then: 탄 0.3(30%), 단 0.25(25%), 지 0.45(45%)
+        assertMacroRatio(MacroRatio(0.3, 0.25, 0.45), result)
+    }
+
+    @Test
+    fun macroRatio_allZero_returnsZeroRatio() {
+        // Given
+        val nutrition = Nutrition(kcal = 0.0, carb = 0.0, protein = 0.0, fat = 0.0)
+
+        // When
+        val result = NutritionCalculator.macroRatio(nutrition)
+
+        // Then
+        assertMacroRatio(MacroRatio(0.0, 0.0, 0.0), result)
     }
 }

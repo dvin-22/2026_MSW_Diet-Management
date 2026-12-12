@@ -68,6 +68,20 @@ class MealAnalyzerTest {
     }
 
     @Test
+    fun filterLastDays_7days_includesBoundary() {
+        // Given: 오늘, 6일 전, 7일 전 식사
+        val todayMeal = meal("t", "2026-11-15T23:59", MealType.SNACK)
+        val day6Meal = meal("d6", "2026-11-09T00:00", MealType.SNACK)
+        val day7Meal = meal("d7", "2026-11-08T23:59", MealType.SNACK)
+
+        // When
+        val result = MealAnalyzer.filterLastDays(listOf(todayMeal, day6Meal, day7Meal), today, 7)
+
+        // Then: 오늘과 6일 전은 포함되고 7일 전은 제외됨
+        assertEquals(listOf("t", "d6"), result.map { it.id })
+    }
+
+    @Test
     fun totalKcal_emptyList_returnsZero() {
         // Given
         val meals = emptyList<Meal>()
@@ -136,5 +150,18 @@ class MealAnalyzerTest {
             listOf(today, today.minusDays(1), today.minusDays(2)),
             result.map { it.date },
         )
+    }
+
+    @Test
+    fun dailySummaries_includesDailyNutrition() {
+        // Given: 오늘 조식(A 200g: 200kcal, 탄 40, 단 10, 지 4) + 오늘 중식(A 100g + B 50g: 200kcal, 탄 25, 단 10, 지 7)
+        val meals = listOf(breakfastToday, lunchToday)
+
+        // When
+        val result = MealAnalyzer.dailySummaries(meals, foods)
+
+        // Then: 오늘 식사 2개의 영양소 합계(400kcal, 탄 65g, 단 20g, 지 11g)가 그날 요약에 담김
+        val todaySummary = result.first { it.date == today }
+        assertNutrition(Nutrition(400.0, 65.0, 20.0, 11.0), todaySummary.dailyNutrition)
     }
 }

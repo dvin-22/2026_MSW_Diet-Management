@@ -32,6 +32,7 @@ class MealListViewModel(
                         date = summary.date,
                         totalKcal = summary.totalKcal,
                         mealCount = summary.mealCount,
+                        dailyNutrition = summary.dailyNutrition,
                         meals = mealsByDate.getValue(summary.date)
                             .sortedByDescending { it.localDateTime() }
                             .map { MealWithKcal(it, MealAnalyzer.mealNutrition(it, foods).kcal) },

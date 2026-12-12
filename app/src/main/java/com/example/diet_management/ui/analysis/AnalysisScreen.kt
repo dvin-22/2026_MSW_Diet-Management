@@ -4,13 +4,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -18,7 +17,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
@@ -77,6 +75,9 @@ private fun AnalysisContent(state: AnalysisUiState.Success) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             TotalKcalCard(totalKcal = state.totalKcal, mealCount = state.mealCount)
         }
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            WeeklySummaryCard(summary = state.weeklySummary)
+        }
         items(state.byMealType, key = { it.mealType.name }) { analysis ->
             MealTypeCard(analysis)
         }
@@ -111,41 +112,53 @@ private fun TotalKcalCard(totalKcal: Double, mealCount: Int) {
     }
 }
 
-/** 끼니 종류 하나의 열량과 탄·단·지 비율 막대. */
+/** 최근 7일 식사 요약 카드. */
 @Composable
-private fun MealTypeCard(analysis: MealTypeAnalysis) {
-    val nutrition = analysis.nutrition
-    val ratio = analysis.ratio
-    Card(modifier = Modifier.fillMaxWidth()) {
+private fun WeeklySummaryCard(summary: WeeklySummary) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("weeklySummary"),
+    ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(analysis.mealType.label, style = MaterialTheme.typography.titleMedium)
-                Text("${formatOneDecimal(nutrition.kcal)} kcal", style = MaterialTheme.typography.titleMedium)
+            Column {
+                Text("최근 7일 식사 요약", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "${formatOneDecimal(summary.totalKcal)} kcal",
+                    style = MaterialTheme.typography.headlineMedium,
+                )
+                Text(
+                    "하루 평균 ${formatOneDecimal(summary.dailyAverageKcal)} kcal · 총 ${summary.mealCount}끼 기록",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            MacroBar("탄수화물", nutrition.carb, ratio.carb)
-            MacroBar("단백질", nutrition.protein, ratio.protein)
-            MacroBar("지방", nutrition.fat, ratio.fat)
+            MacroDonutChart(
+                ratio = summary.ratio,
+                kcal = summary.totalKcal,
+                nutrition = summary.totalNutrition,
+            )
         }
     }
 }
 
-/** 라벨, g, 비율(%)과 막대 하나. [ratio]는 0.0~1.0이다. */
+/** 끼니 종류 하나의 열량과 탄·단·지 비율 도넛 차트. */
 @Composable
-private fun MacroBar(label: String, grams: Double, ratio: Double) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("$label ${formatOneDecimal(grams)}g", style = MaterialTheme.typography.bodyMedium)
-            Text("${formatOneDecimal(ratio * 100)}%", style = MaterialTheme.typography.bodyMedium)
+private fun MealTypeCard(analysis: MealTypeAnalysis) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(analysis.mealType.label, style = MaterialTheme.typography.titleMedium)
+            MacroDonutChart(
+                ratio = analysis.ratio,
+                kcal = analysis.nutrition.kcal,
+                nutrition = analysis.nutrition,
+            )
         }
-        LinearProgressIndicator(
-            progress = { ratio.toFloat() },
-            modifier = Modifier.fillMaxWidth(),
-        )
     }
 }

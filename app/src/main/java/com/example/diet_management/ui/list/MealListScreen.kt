@@ -1,6 +1,8 @@
 package com.example.diet_management.ui.list
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,14 +19,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -34,15 +37,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.example.diet_management.R
 import com.example.diet_management.domain.NutritionCalculator
 import com.example.diet_management.model.Nutrition
+import com.example.diet_management.ui.theme.AppCardDefaults
+import com.example.diet_management.ui.theme.Spacing
 import com.example.diet_management.ui.theme.macroColors
 import java.io.File
 import java.time.LocalDate
@@ -58,6 +67,7 @@ private val timeFormatter = DateTimeFormatter.ofPattern("a h:mm", Locale.KOREAN)
  *
  * @param selectedMealId 2단 화면에서 선택된 식사 id. 해당 카드를 강조한다.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MealListScreen(
     viewModel: MealListViewModel,
@@ -71,8 +81,13 @@ fun MealListScreen(
     LaunchedEffect(Unit) { viewModel.refresh() }
 
     Scaffold(
+        topBar = { TopAppBar(title = { Text("식사 기록") }) },
         floatingActionButton = {
-            FloatingActionButton(onClick = onAddClick) {
+            FloatingActionButton(
+                onClick = onAddClick,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+            ) {
                 Icon(painterResource(R.drawable.ic_add), contentDescription = "식사 추가")
             }
         },
@@ -112,6 +127,7 @@ private fun MealList(
         modifier = modifier,
         // FAB에 마지막 카드가 가려지지 않도록 아래 여백을 둔다.
         contentPadding = PaddingValues(bottom = 88.dp),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         groups.forEach { group ->
             stickyHeader(key = group.date.toString()) {
@@ -122,29 +138,38 @@ private fun MealList(
                     item = item,
                     selected = item.meal.id == selectedMealId,
                     onClick = { onMealClick(item.meal.id) },
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    modifier = Modifier.padding(horizontal = Spacing.lg),
                 )
             }
         }
     }
 }
 
-/** "11월 14일 (금) · 1,850.0 kcal · 3끼" 형식의 날짜 헤더 및 탄·단·지 비율 막대. */
+/**
+ * "11월 14일 (금) · 1,850.0 kcal · 3끼" 형식의 날짜 헤더 및 탄·단·지 비율 막대.
+ * 날짜는 진하게, 열량·끼니 수는 보조 글자색으로 나눠 한눈에 날짜를 찾게 한다.
+ */
 @Composable
 private fun DayHeader(group: MealDayGroup) {
+    val summary = " · ${NutritionCalculator.formatOneDecimal(group.totalKcal)} kcal · ${group.mealCount}끼"
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface,
+        color = MaterialTheme.colorScheme.background,
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            // 앞 날짜의 마지막 카드와 간격(카드 사이 12dp + 위 여백 12dp = 24dp)을 벌려 날짜 묶음을 구분한다.
+            modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.md, bottom = Spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
             Text(
-                text = "${formatDate(group.date)} · " +
-                    "${NutritionCalculator.formatOneDecimal(group.totalKcal)} kcal · ${group.mealCount}끼",
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
+                text = buildAnnotatedString {
+                    append(formatDate(group.date))
+                    withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)) {
+                        append(summary)
+                    }
+                },
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
             )
             MacroRatioRow(nutrition = group.dailyNutrition)
         }
@@ -172,12 +197,12 @@ private fun MacroRatioRow(nutrition: Nutrition) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         Canvas(
             modifier = Modifier
                 .weight(1f)
-                .height(5.dp)
+                .height(6.dp)
                 .clip(CircleShape)
                 .semantics { contentDescription = contentDesc },
         ) {
@@ -205,14 +230,31 @@ private fun MacroRatioRow(nutrition: Nutrition) {
             }
         }
 
-        val labelText = if (hasData) {
-            "탄 ${carbPercentStr}% · 단 ${proteinPercentStr}% · 지 ${fatPercentStr}%"
+        // 막대 색과 같은 점을 붙여 어느 색이 어떤 영양소인지 바로 알 수 있게 한다.
+        if (hasData) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                MacroLegend(macroColors.carb, "탄 $carbPercentStr%")
+                MacroLegend(macroColors.protein, "단 $proteinPercentStr%")
+                MacroLegend(macroColors.fat, "지 $fatPercentStr%")
+            }
         } else {
-            "기록 없음"
+            Text(
+                text = "기록 없음",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
+    }
+}
+
+@Composable
+private fun MacroLegend(color: Color, text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(6.dp).background(color, CircleShape))
+        Spacer(Modifier.width(Spacing.xs))
         Text(
-            text = labelText,
-            style = MaterialTheme.typography.labelSmall,
+            text = text,
+            style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
@@ -227,19 +269,15 @@ private fun MealCard(
 ) {
     val meal = item.meal
     val mealTypeLabel = meal.mealType.label
+    // 선택된 카드는 바탕색을 바꾸지 않고 primary 테두리로만 표시한다(주요 색 5가지 유지).
     Card(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = if (selected) {
-                MaterialTheme.colorScheme.primaryContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceContainer
-            },
-        ),
+        colors = AppCardDefaults.colors(),
+        border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
     ) {
         Row(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(Spacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AsyncImage(
@@ -247,22 +285,27 @@ private fun MealCard(
                 contentDescription = "$mealTypeLabel 식사 사진",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .size(72.dp)
+                    .size(56.dp)
                     .clip(MaterialTheme.shapes.small),
             )
-            Spacer(Modifier.width(16.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Spacer(Modifier.width(Spacing.lg))
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+            ) {
                 Text(mealTypeLabel, style = MaterialTheme.typography.titleMedium)
                 Text(
                     meal.localDateTime().format(timeFormatter),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Text(
-                    "${NutritionCalculator.formatOneDecimal(item.kcal)} kcal",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
             }
+            // 열량은 오른쪽 한 줄로 모아 카드들을 위아래로 훑으며 비교할 수 있게 한다.
+            Text(
+                "${NutritionCalculator.formatOneDecimal(item.kcal)} kcal",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
         }
     }
 }

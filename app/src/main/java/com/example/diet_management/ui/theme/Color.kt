@@ -4,6 +4,14 @@ import androidx.compose.ui.graphics.Color
 
 // 자몽(grapefruit) 단색 팔레트. 컴포넌트에서는 이 값을 직접 쓰지 말고 MaterialTheme.colorScheme으로 참조한다.
 // 모든 글자/배경 조합은 WCAG 대비 4.5:1 이상으로 맞췄다.
+//
+// 화면에서 쓰는 주요 색은 아래 5가지 역할로 제한한다.
+//   1. primary          : 행동(FAB·저장)과 선택 표시, 핵심 수치 강조
+//   2. background       : 화면 바탕
+//   3. surfaceContainer : 카드 바탕(AppCardDefaults.colors())
+//   4. onSurface        : 본문 글자
+//   5. onSurfaceVariant : 보조 글자(시각, g, 설명)
+// 차트의 탄·단·지 색(MacroColors)은 데이터 구분용이라 따로 둔다.
 
 // ---- 라이트 ----
 // 브랜드 자몽색 #F2735A는 흰 글자와 대비가 2.9:1이라, 글자·버튼에 쓰이는 primary는 한 단계 진하게 둔다.

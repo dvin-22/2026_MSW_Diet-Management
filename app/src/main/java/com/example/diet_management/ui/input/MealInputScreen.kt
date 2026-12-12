@@ -60,9 +60,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.dp
 import com.example.diet_management.R
 import com.example.diet_management.model.MealType
+import com.example.diet_management.ui.theme.AppCardDefaults
+import com.example.diet_management.ui.theme.Spacing
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -178,15 +179,15 @@ private fun MealInputContent(
         if (isExpanded) {
             // 840dp 이상: 왼쪽·오른쪽 2단, 각 단은 따로 스크롤한다.
             Row(
-                modifier = outerModifier.padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(24.dp),
+                modifier = outerModifier.padding(horizontal = Spacing.lg),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.xl),
             ) {
                 ScrollingColumn(Modifier.weight(1f)) { basicInfo() }
                 ScrollingColumn(Modifier.weight(1f)) { foodAndSave() }
             }
         } else {
             // 840dp 미만: 한 줄로 세로 스크롤
-            ScrollingColumn(outerModifier.padding(horizontal = 16.dp)) {
+            ScrollingColumn(outerModifier.padding(horizontal = Spacing.lg)) {
                 basicInfo()
                 foodAndSave()
             }
@@ -204,8 +205,8 @@ private fun ScrollingColumn(
         modifier = modifier
             .fillMaxHeight()
             .verticalScroll(rememberScrollState())
-            .padding(vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp),
+            .padding(vertical = Spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xl),
     ) {
         content()
     }
@@ -227,12 +228,13 @@ private fun PhotoSection(
         if (uri != null) onPhotoPicked(uri.toString())
     }
 
+    // 16:9로 두어 사진 영역이 화면 위쪽 절반을 차지하지 않게 하고, 음식 담기까지 스크롤을 줄인다.
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .aspectRatio(4f / 3f)
+            .aspectRatio(16f / 9f)
             .clip(MaterialTheme.shapes.medium)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
             .clickable {
                 launcher.launch(
                     PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -241,7 +243,10 @@ private fun PhotoSection(
         contentAlignment = Alignment.Center,
     ) {
         if (photoPath == null) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+            ) {
                 Icon(
                     painterResource(R.drawable.ic_add),
                     contentDescription = null,
@@ -272,9 +277,9 @@ private fun DateTimeSection(
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         Text("날짜·시각", style = MaterialTheme.typography.titleMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             OutlinedButton(onClick = { showDatePicker = true }) {
                 Text(date.format(dateFormatter))
             }
@@ -373,9 +378,9 @@ private fun MealTypeSection(
     selected: MealType?,
     onSelect: (MealType) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         Text("끼니 종류", style = MaterialTheme.typography.titleMedium)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             MealType.entries.forEach { type ->
                 FilterChip(
                     selected = type == selected,
@@ -401,7 +406,7 @@ private fun FoodSearchSection(
     // 섭취량을 입력 중인 음식. null이면 다이얼로그를 닫는다.
     var pendingFood by remember { mutableStateOf<Food?>(null) }
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         Text("음식 담기", style = MaterialTheme.typography.titleMedium)
         OutlinedTextField(
             value = query,
@@ -476,7 +481,7 @@ private fun SelectedFoodsSection(
     onRemove: (String) -> Unit,
 ) {
     if (items.isEmpty()) return
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
         Text("담은 음식", style = MaterialTheme.typography.titleMedium)
         items.forEach { item ->
             val kcal = NutritionCalculator.calculate(item.food, item.grams).kcal
@@ -501,29 +506,48 @@ private fun SelectedFoodsSection(
     }
 }
 
-/** 담은 음식의 영양소 합계를 소수점 1자리로 보여 주는 카드. */
+/**
+ * 담은 음식의 영양소 합계를 소수점 1자리로 보여 주는 카드.
+ * 열량을 맨 위에 강조하고, 탄·단·지는 보조 줄로 둔다.
+ */
 @Composable
 private fun NutritionPreviewCard(preview: Nutrition) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(modifier = Modifier.fillMaxWidth(), colors = AppCardDefaults.colors()) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.padding(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
             Text("영양소 미리보기", style = MaterialTheme.typography.titleMedium)
+            NutrientRow("열량", preview.kcal, "kcal", MealInputTestTags.PREVIEW_KCAL, emphasized = true)
             NutrientRow("탄수화물", preview.carb, "g", MealInputTestTags.PREVIEW_CARB)
             NutrientRow("단백질", preview.protein, "g", MealInputTestTags.PREVIEW_PROTEIN)
             NutrientRow("지방", preview.fat, "g", MealInputTestTags.PREVIEW_FAT)
-            NutrientRow("열량", preview.kcal, "kcal", MealInputTestTags.PREVIEW_KCAL)
         }
     }
 }
 
 @Composable
-private fun NutrientRow(label: String, value: Double, unit: String, tag: String) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label)
+private fun NutrientRow(
+    label: String,
+    value: Double,
+    unit: String,
+    tag: String,
+    emphasized: Boolean = false,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (emphasized) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Text(
             "${NutritionCalculator.formatOneDecimal(value)} $unit",
+            style = if (emphasized) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
+            color = if (emphasized) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.testTag(tag),
         )
     }

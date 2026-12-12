@@ -3,6 +3,7 @@ package com.example.diet_management.ui
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
@@ -27,6 +28,10 @@ import com.example.diet_management.data.FilePhotoStorage
 import com.example.diet_management.data.FoodRepository
 import com.example.diet_management.data.SampleDataSeeder
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.LaunchedEffect
@@ -113,8 +118,19 @@ private fun DietContent(
         NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(currentWindowAdaptiveInfo())
     }
 
+    // 하단 바는 기본값이 카드와 같은 surfaceContainer라 목록 카드와 구분이 안 된다.
+    // 그래서 바탕을 한 단계 진한 surfaceContainerHighest로 두고, 위쪽에 구분선을 그린다.
+    val footerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+    val isBottomBar = layoutType == NavigationSuiteType.NavigationBar ||
+        layoutType == NavigationSuiteType.ShortNavigationBarCompact ||
+        layoutType == NavigationSuiteType.ShortNavigationBarMedium
+
     NavigationSuiteScaffold(
         layoutType = layoutType,
+        navigationSuiteColors = NavigationSuiteDefaults.colors(
+            navigationBarContainerColor = footerColor,
+            shortNavigationBarContainerColor = footerColor,
+        ),
         navigationSuiteItems = {
             Tab.entries.forEach { tab ->
                 item(
@@ -126,36 +142,47 @@ private fun DietContent(
             }
         },
     ) {
-        NavHost(navController = navController, startDestination = MealList) {
-            composable<MealList> { entry ->
-                // 입력 화면이 저장 후 넘겨 준 새 식사 id
-                val newMealId by entry.savedStateHandle
-                    .getStateFlow<String?>(NEW_MEAL_ID_KEY, null)
-                    .collectAsState()
-                MealRecordPane(
-                    mealRepository = mealRepository,
-                    foodRepository = foodRepository,
-                    newMealId = newMealId,
-                    onNewMealShown = { entry.savedStateHandle[NEW_MEAL_ID_KEY] = null },
-                    onAddClick = { navController.navigate(MealInput) },
-                )
-            }
-            composable<Analysis> {
-                val viewModel = viewModel { AnalysisViewModel(mealRepository, foodRepository) }
-                AnalysisScreen(viewModel = viewModel)
-            }
-            composable<MealInput> {
-                val viewModel = viewModel {
-                    MealInputViewModel(mealRepository, foodRepository, photoStorage)
+        Column {
+            Box(Modifier.weight(1f)) {
+                NavHost(navController = navController, startDestination = MealList) {
+                    composable<MealList> { entry ->
+                        // 입력 화면이 저장 후 넘겨 준 새 식사 id
+                        val newMealId by entry.savedStateHandle
+                            .getStateFlow<String?>(NEW_MEAL_ID_KEY, null)
+                            .collectAsState()
+                        MealRecordPane(
+                            mealRepository = mealRepository,
+                            foodRepository = foodRepository,
+                            newMealId = newMealId,
+                            onNewMealShown = { entry.savedStateHandle[NEW_MEAL_ID_KEY] = null },
+                            onAddClick = { navController.navigate(MealInput) },
+                        )
+                    }
+                    composable<Analysis> {
+                        val viewModel = viewModel { AnalysisViewModel(mealRepository, foodRepository) }
+                        AnalysisScreen(viewModel = viewModel)
+                    }
+                    composable<MealInput> {
+                        val viewModel = viewModel {
+                            MealInputViewModel(mealRepository, foodRepository, photoStorage)
+                        }
+                        MealInputScreen(
+                            viewModel = viewModel,
+                            onBack = { navController.navigateUp() },
+                            // 저장한 식사 id를 목록 화면에 넘기고 돌아가면, 목록이 그 식사를 선택한다.
+                            onSaved = { mealId ->
+                                navController.previousBackStackEntry?.savedStateHandle?.set(NEW_MEAL_ID_KEY, mealId)
+                                navController.popBackStack()
+                            },
+                        )
+                    }
                 }
-                MealInputScreen(
-                    viewModel = viewModel,
-                    onBack = { navController.navigateUp() },
-                    // 저장한 식사 id를 목록 화면에 넘기고 돌아가면, 목록이 그 식사를 선택한다.
-                    onSaved = { mealId ->
-                        navController.previousBackStackEntry?.savedStateHandle?.set(NEW_MEAL_ID_KEY, mealId)
-                        navController.popBackStack()
-                    },
+            }
+            // 하단 바 바로 위의 구분선(레일일 때는 그리지 않는다)
+            if (isBottomBar) {
+                HorizontalDivider(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.outlineVariant,
                 )
             }
         }

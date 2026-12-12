@@ -38,6 +38,7 @@ import com.example.diet_management.domain.NutritionCalculator.formatOneDecimal
 import com.example.diet_management.model.MacroRatio
 import com.example.diet_management.model.Nutrition
 import com.example.diet_management.ui.theme.DietmanagementTheme
+import com.example.diet_management.ui.theme.Spacing
 import com.example.diet_management.ui.theme.macroColors
 
 /**
@@ -81,9 +82,7 @@ fun MacroDonutChart(
     }
 
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
+        modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // 도넛 차트 캔버스 영역
@@ -156,12 +155,12 @@ fun MacroDonutChart(
                 if (hasData) {
                     Text(
                         text = formatOneDecimal(kcal),
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
                         text = "kcal",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 } else {
@@ -174,12 +173,12 @@ fun MacroDonutChart(
             }
         }
 
-        Spacer(modifier = Modifier.width(16.dp))
+        Spacer(modifier = Modifier.width(Spacing.lg))
 
         // 오른쪽 범례 목록 (탄수화물, 단백질, 지방)
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
             LegendRow(
                 color = carbColor,
@@ -228,10 +227,10 @@ private fun LegendRow(
                         shape = CircleShape,
                     ),
             )
-            Spacer(modifier = Modifier.width(6.dp))
+            Spacer(modifier = Modifier.width(Spacing.sm))
             Text(
                 text = label,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
         }
@@ -239,14 +238,14 @@ private fun LegendRow(
             if (grams != null) {
                 Text(
                     text = "${formatOneDecimal(grams)}g",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(Spacing.sm))
             }
             Text(
                 text = if (hasData) "${formatOneDecimal(ratioPercent)}%" else "0.0%",
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
         }

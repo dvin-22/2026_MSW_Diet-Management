@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -34,6 +33,8 @@ import coil3.compose.AsyncImage
 import com.example.diet_management.R
 import com.example.diet_management.domain.NutritionCalculator.formatOneDecimal
 import com.example.diet_management.model.Nutrition
+import com.example.diet_management.ui.theme.AppCardDefaults
+import com.example.diet_management.ui.theme.Spacing
 import java.io.File
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -78,46 +79,33 @@ fun MealDetailScreen(
     }
 }
 
+/**
+ * 상세 본문. 사진 → 끼니·시각 → 합계(열량 크게) → 먹은 음식 순서로,
+ * 가장 궁금한 합계 열량을 음식 목록보다 먼저 보여 준다.
+ */
 @Composable
 private fun MealDetailContent(state: MealDetailUiState.Success, modifier: Modifier) {
     val meal = state.meal
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(Spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xl),
     ) {
-        AsyncImage(
-            model = File(meal.photoPath),
-            contentDescription = "${meal.mealType.label} 식사 사진",
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(4f / 3f)
-                .clip(MaterialTheme.shapes.medium),
-        )
-        Column {
-            Text(
-                meal.localDateTime().format(dateTimeFormatter),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
+            AsyncImage(
+                model = File(meal.photoPath),
+                contentDescription = "${meal.mealType.label} 식사 사진",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(16f / 9f)
+                    .clip(MaterialTheme.shapes.medium),
             )
-            Text(meal.mealType.label, style = MaterialTheme.typography.headlineSmall)
-        }
-
-        Text("먹은 음식", style = MaterialTheme.typography.titleMedium)
-        state.items.forEachIndexed { index, item ->
-            if (index > 0) HorizontalDivider()
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(item.name, style = MaterialTheme.typography.titleSmall)
-                    Text("${formatOneDecimal(item.grams)} g")
-                }
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                Text(meal.mealType.label, style = MaterialTheme.typography.titleLarge)
                 Text(
-                    "탄 ${formatOneDecimal(item.nutrition.carb)}g · " +
-                        "단 ${formatOneDecimal(item.nutrition.protein)}g · " +
-                        "지 ${formatOneDecimal(item.nutrition.fat)}g · " +
-                        "${formatOneDecimal(item.nutrition.kcal)} kcal",
+                    meal.localDateTime().format(dateTimeFormatter),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -125,33 +113,77 @@ private fun MealDetailContent(state: MealDetailUiState.Success, modifier: Modifi
         }
 
         TotalCard(state.total)
+
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            Text("먹은 음식", style = MaterialTheme.typography.titleMedium)
+            state.items.forEachIndexed { index, item ->
+                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(item.name, style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            "${formatOneDecimal(item.nutrition.kcal)} kcal",
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
+                    Text(
+                        "${formatOneDecimal(item.grams)} g · " +
+                            "탄 ${formatOneDecimal(item.nutrition.carb)}g · " +
+                            "단 ${formatOneDecimal(item.nutrition.protein)}g · " +
+                            "지 ${formatOneDecimal(item.nutrition.fat)}g",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
     }
 }
 
-/** 총 탄수화물·단백질·지방·열량 카드. */
+/** 합계 카드: 열량을 크게, 탄수화물·단백질·지방은 아래 한 줄에 3칸으로 보여 준다. */
 @Composable
 private fun TotalCard(total: Nutrition) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+        colors = AppCardDefaults.colors(),
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.padding(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
         ) {
-            Text("합계", style = MaterialTheme.typography.titleMedium)
-            TotalRow("탄수화물", "${formatOneDecimal(total.carb)} g")
-            TotalRow("단백질", "${formatOneDecimal(total.protein)} g")
-            TotalRow("지방", "${formatOneDecimal(total.fat)} g")
-            TotalRow("열량", "${formatOneDecimal(total.kcal)} kcal")
+            Column {
+                Text(
+                    "합계 열량",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    "${formatOneDecimal(total.kcal)} kcal",
+                    style = MaterialTheme.typography.displaySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            Row(modifier = Modifier.fillMaxWidth()) {
+                MacroCell("탄수화물", total.carb, Modifier.weight(1f))
+                MacroCell("단백질", total.protein, Modifier.weight(1f))
+                MacroCell("지방", total.fat, Modifier.weight(1f))
+            }
         }
     }
 }
 
 @Composable
-private fun TotalRow(label: String, value: String) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label)
-        Text(value)
+private fun MacroCell(label: String, grams: Double, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text("${formatOneDecimal(grams)} g", style = MaterialTheme.typography.titleMedium)
     }
 }

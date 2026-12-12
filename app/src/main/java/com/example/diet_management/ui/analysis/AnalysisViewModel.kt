@@ -32,12 +32,27 @@ class AnalysisViewModel(
         viewModelScope.launch {
             try {
                 val foods = foodRepository.getFoods().associateBy { it.id }
-                val meals = MealAnalyzer.filterLast30Days(mealRepository.getMeals(), today())
-                val byType = MealAnalyzer.nutritionByMealType(meals, foods)
+                val allMeals = mealRepository.getMeals()
+                val todayDate = today()
+
+                val meals30 = MealAnalyzer.filterLast30Days(allMeals, todayDate)
+                val byType = MealAnalyzer.nutritionByMealType(meals30, foods)
+
+                val meals7 = MealAnalyzer.filterLastDays(allMeals, todayDate, 7)
+                val weeklyNutrition = NutritionCalculator.sum(meals7.map { MealAnalyzer.mealNutrition(it, foods) })
+                val weeklyTotalKcal = MealAnalyzer.totalKcal(meals7, foods)
+                val weeklySummary = WeeklySummary(
+                    totalKcal = weeklyTotalKcal,
+                    dailyAverageKcal = weeklyTotalKcal / 7.0,
+                    mealCount = meals7.size,
+                    totalNutrition = weeklyNutrition,
+                    ratio = NutritionCalculator.macroRatio(weeklyNutrition),
+                )
 
                 _uiState.value = AnalysisUiState.Success(
-                    totalKcal = MealAnalyzer.totalKcal(meals, foods),
-                    mealCount = meals.size,
+                    totalKcal = MealAnalyzer.totalKcal(meals30, foods),
+                    mealCount = meals30.size,
+                    weeklySummary = weeklySummary,
                     byMealType = MealType.entries.map { type ->
                         val nutrition = byType.getValue(type)
                         MealTypeAnalysis(type, nutrition, NutritionCalculator.macroRatio(nutrition))

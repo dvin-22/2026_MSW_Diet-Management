@@ -27,6 +27,15 @@ object MealAnalyzer {
         }
     }
 
+    /** [today]를 포함한 최근 [days]일(today - (days - 1)일 ~ today) 식사만 남긴다. */
+    fun filterLastDays(meals: List<Meal>, today: LocalDate, days: Int): List<Meal> {
+        val start = today.minusDays(days.toLong() - 1)
+        return meals.filter {
+            val date = it.localDateTime().toLocalDate()
+            !date.isBefore(start) && !date.isAfter(today)
+        }
+    }
+
     /** 모든 식사의 열량 총량. */
     fun totalKcal(meals: List<Meal>, foods: Map<String, Food>): Double =
         meals.sumOf { mealNutrition(it, foods).kcal }
@@ -39,14 +48,16 @@ object MealAnalyzer {
             )
         }
 
-    /** 날짜별 열량 합계와 끼니 수. 최신 날짜가 앞에 온다. */
+    /** 날짜별 열량 합계와 끼니 수, 영양 합계. 최신 날짜가 앞에 온다. */
     fun dailySummaries(meals: List<Meal>, foods: Map<String, Food>): List<DailySummary> =
         meals.groupBy { it.localDateTime().toLocalDate() }
             .map { (date, dayMeals) ->
+                val dayNutrition = NutritionCalculator.sum(dayMeals.map { mealNutrition(it, foods) })
                 DailySummary(
                     date = date,
                     totalKcal = totalKcal(dayMeals, foods),
                     mealCount = dayMeals.size,
+                    dailyNutrition = dayNutrition,
                 )
             }
             .sortedByDescending { it.date }
